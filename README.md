@@ -1,5 +1,7 @@
 # NEXUS METRIC CORE // INDUSTRIAL TELEMETRY
 
+> **New: [Pulse](pulse/README.md)**, a lightweight self-hosted tool that explains odd shifts in revenue, signups or refunds in plain English on Slack.
+
 ![Python](https://img.shields.io/badge/Python-3.11-blue?style=for-the-badge\&logo=python)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge\&logo=fastapi)
 ![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-Isolation_Forest-f39c12?style=for-the-badge\&logo=scikit-learn)
