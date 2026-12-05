@@ -1,154 +1,153 @@
-# NEXUS METRIC CORE // INDUSTRIAL TELEMETRY
+# Nexus Metric Core
 
-![Python](https://img.shields.io/badge/Python-3.11-blue?style=for-the-badge\&logo=python)
-![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge\&logo=fastapi)
-![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-Isolation_Forest-f39c12?style=for-the-badge\&logo=scikit-learn)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?style=for-the-badge\&logo=postgresql)
+**Catch the numbers that suddenly look wrong, and get a plain-English explanation of why.**
 
-Nexus Metric Core is a Python-based telemetry and monitoring system that generates synthetic data, stores it in PostgreSQL, processes it with Scikit-Learn Isolation Forest for anomaly detection, and passes detected anomalies to either local Mistral inference or Groq for analysis.
+Nexus Metric Core is an open, self-hosted toolkit for metric anomaly detection with LLM explanations. It has two parts:
 
-The system provides an experimental environment for exploring how machine learning and language models can complement conventional engineering-data workflows.
+- **[Pulse](pulse/README.md)**: a tiny tool for business metrics. Point it at a CSV of daily revenue, signups or refunds and it posts a short, readable alert to Slack when something moves far outside its normal range. One dependency, no database.
+- **Telemetry lab**: a full FastAPI + PostgreSQL + Next.js stack that streams synthetic telemetry, flags anomalies with an Isolation Forest, and asks a local or cloud LLM to explain them.
 
----
+![Python](https://img.shields.io/badge/Python-3.11+-blue?style=flat-square&logo=python)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?style=flat-square&logo=fastapi)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-Isolation_Forest-f39c12?style=flat-square&logo=scikit-learn)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-storage-336791?style=flat-square&logo=postgresql)
+![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 
-## Architecture
-
-### Telemetry Generation
-
-An asynchronous background worker generates synthetic telemetry across multiple monitoring domains:
-
-- **Industrial:** Hydraulic pressure, structural vibration
-- **Fintech:** Pricing density delta, stream velocity
-- **Cyber:** Packet ingress latency, volume stream
-- **Enterprise ERP:** Net capital impact, tax liability variance
-
-The generator creates controlled variation over time and injects anomalous states with a 5% probability to provide controlled test data for anomaly detection workflows.
-
-### Anomaly Detection
-
-The telemetry is processed using a Scikit-Learn `IsolationForest` model. The model operates on two-dimensional feature vectors per domain to identify patterns that differ from the expected simulated states.
-
-### Analysis Workflow
-
-Detected anomalies are converted into structured payloads and passed to an LLM-based text generation workflow.
-
-The system supports configurable inference through:
-
-- **Local Mistral inference** using `llama.cpp`
-- **Cloud-based inference** using Groq
-
-The LLM generates domain-specific analysis text based on the anomaly context, including entity, metrics, scores, and timestamps.
-
-### Backend and Storage
-
-The backend is built around:
-
-- **FastAPI** with WebSocket support
-- **SQLAlchemy** ORM for database operations
-- **PostgreSQL** for data persistence
-- **Docker Compose** for containerized deployment
-
-The Docker environment uses a TimescaleDB-compatible PostgreSQL image, but the application currently uses standard PostgreSQL functionality rather than TimescaleDB-specific features.
-
-### Frontend
-
-A Next.js monitoring interface provides visualization for telemetry data.
-
-The current frontend implementation uses locally generated development data and does not yet consume the backend WebSocket.
+![Nexus Metric Core dashboard](docs/screenshot.png)
 
 ---
 
-## System Flow
+## Features
 
-```text
-Synthetic Telemetry Generation
-        ↓
-PostgreSQL Storage
-        ↓
-Isolation Forest Anomaly Detection
-        ↓
-Anomaly Record Creation
-        ↓
-LLM Analysis (local or cloud)
-        ↓
-FastAPI / WebSocket Broadcasting
-        ↓
-Frontend
-(currently uses local development data)
-```
+- **Robust anomaly detection.** Pulse uses a median/MAD z-score over a 28-day window, so one old spike doesn't hide a new one. The telemetry lab uses scikit-learn's `IsolationForest` on two-feature vectors per domain.
+- **Explanations people can read.** Anomalies are turned into short summaries by any OpenAI-compatible LLM (Groq, OpenAI, or a local llama.cpp server). If the LLM is down, Pulse still sends a clear template message.
+- **Slack alerts.** Pulse posts to a Slack incoming webhook, or prints a dry run when none is set.
+- **Four demo domains.** The lab simulates industrial (pressure, vibration), fintech (pricing delta, stream velocity), cyber (latency, packet volume) and ERP (capital impact, tax variance) signals, with anomalies injected at a 5% rate.
+- **Self-hosted.** Your data stays on your machine. Docker Compose runs the database in one command.
 
----
+## Quickstart: Pulse (1 minute)
 
-## Local Setup
-
-### 1. Start the database
+Needs Python 3.11 or newer.
 
 ```bash
-docker-compose up nexus-db
+git clone https://github.com/ahmedrezaDe/nexus-metric-core.git
+cd nexus-metric-core
+pip install -r pulse/requirements.txt
+python -m pulse.sample metrics.csv   # writes 60 days of demo data with a refund spike
+python -m pulse metrics.csv          # prints the alert (dry run)
 ```
 
-### 2. Configure the environment
+Expected output:
 
-Create `backend/.env`:
-
-```env
-DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/nebula_db
+```text
+[pulse] (dry run, no SLACK_WEBHOOK_URL) :chart_with_upwards_trend: *refunds* up 308.9% on 2026-03-01
+refunds was 36 on 2026-03-01, 308.9% above its usual 9. That is well outside its normal day-to-day range.
 ```
 
-If you want to use cloud inference instead of local inference, also configure:
+To post to Slack, set `SLACK_WEBHOOK_URL` and run it again. See the [Pulse README](pulse/README.md) for the CSV format, LLM settings and cron setup.
+
+## Quickstart: telemetry lab
+
+Needs Docker, Python 3.11+ and Node.js 20+.
+
+**1. Start PostgreSQL**
+
+```bash
+docker compose up -d nexus-db
+```
+
+**2. Start the backend** (in a new terminal)
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+echo "DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/nebula_db" > .env
+uvicorn app.main:app --reload
+```
+
+The API runs at http://localhost:8000 (interactive docs at `/docs`). A background worker starts writing synthetic telemetry right away.
+
+**3. Choose an LLM for explanations** (optional)
+
+Cloud, via Groq. Add to `backend/.env`:
 
 ```env
 INFERENCE_MODE=cloud
 GROQ_API_KEY=your_api_key
 ```
 
-### 3. Start the backend
+Or local, via llama.cpp. Download `Mistral-7B-Instruct-v0.3.Q4_K_M.gguf` (about 4 GB, not included) into `backend/models/`, then:
 
 ```bash
-cd backend
-uvicorn app.main:app --reload
+pip install "llama-cpp-python[server]"
+python -m llama_cpp.server --model ./models/Mistral-7B-Instruct-v0.3.Q4_K_M.gguf --host 127.0.0.1 --port 8080 --n_ctx 2048
 ```
 
-### 4. Start the local LLM server (optional)
+The backend calls `http://127.0.0.1:8080/v1/chat/completions` by default. Set `LOCAL_LLM_URL` in `backend/.env` to use another address.
 
-For local Mistral inference, download `Mistral-7B-Instruct-v0.3.Q4_K_M.gguf` (about 4 GB, not included in this repository) into `backend/models/`:
-
-```bash
-cd backend
-
-python -m llama_cpp.server \
-  --model ./models/Mistral-7B-Instruct-v0.3.Q4_K_M.gguf \
-  --host 127.0.0.1 \
-  --port 8080 \
-  --n_ctx 2048 \
-  --n_gpu_layers -1
-```
-
-### 5. Start the frontend
+**4. Start the dashboard** (in a new terminal)
 
 ```bash
 cd frontend
+npm ci
 npm run dev
 ```
 
----
+Open http://localhost:3000. The dashboard currently runs on locally generated demo data and does not yet read from the backend WebSocket.
+
+## API
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `GET` | `/` | Health check |
+| `POST` | `/api/v1/ingest` | Ingest a telemetry reading |
+| `POST` | `/api/v1/erp/ingest` | Ingest an ERP ledger event |
+| `GET` | `/api/v1/history` | Recent telemetry |
+| `GET` | `/api/v1/anomalies` | Detected anomalies |
+| `GET` | `/api/v1/insights` | LLM explanations |
+
+## How it fits together
+
+```text
+Synthetic telemetry ──▶ PostgreSQL ──▶ Isolation Forest ──▶ Anomaly record
+                                                               │
+                                     Local or cloud LLM ◀──────┘
+                                               │
+                                     FastAPI + WebSocket ──▶ Next.js dashboard
+```
+
+More detail in [HOW_IT_WORKS.md](HOW_IT_WORKS.md).
+
+## Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| Detection | scikit-learn (Isolation Forest), NumPy, pandas, robust z-score (Pulse) |
+| Backend | FastAPI, SQLAlchemy, Pydantic Settings, Uvicorn |
+| Storage | PostgreSQL 15 (TimescaleDB image, standard Postgres features only) |
+| LLM | Groq, or any OpenAI-compatible endpoint, or llama.cpp with Mistral 7B |
+| Frontend | Next.js 16, React 19, Tailwind CSS, Framer Motion |
+| Ops | Docker Compose, Slack incoming webhooks |
+
+## Project layout
+
+```text
+pulse/       Pulse: CSV in, Slack alert out
+backend/     FastAPI service, Isolation Forest, LLM client, data streamer
+frontend/    Next.js dashboard
+tests/       Pulse smoke test (python -m pytest tests)
+docs/        Screenshot and GitHub Pages landing page
+```
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md).
 
 ## How it was built
 
 Designed and specified by me (Ahmed Reza). Much of the code was written with AI coding assistants, then reviewed, run and tested by me.
 
-## Roadmap
+## License
 
-See [`ROADMAP.md`](./ROADMAP.md) for planned development phases.
-
----
-
-## Future Work
-
-Potential directions include:
-
-* Parameterized physical-system models
-* Controlled and reproducible simulation scenarios
-* Comparison of conventional analysis with machine-learning approaches
-* Engineering simulation workflows
-* Integration with physics-based simulation tools
+[MIT](LICENSE). Use it, change it and ship it, including commercially.

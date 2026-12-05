@@ -70,10 +70,8 @@ class InsightGenerator:
                 }
                 
                 # 📡 TARGET NETWORK FAILOVER CHAIN
-                # Try Docker's internal host mapping first; fall back to the default macOS virtual router gateway
-                target_urls = [ 
-                                "http://192.168.0.230:8080/v1/chat/completions"
-                            ]
+                # Configurable via LOCAL_LLM_URL in backend/.env
+                target_urls = [self.local_url]
                 
                 response = None
                 for url in target_urls:

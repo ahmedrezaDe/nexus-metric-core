@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus Metric Core: anomaly alerts with plain-English explanations</title>
+<meta name="description" content="Open, self-hosted anomaly detection for business metrics and telemetry, with LLM explanations and Slack alerts.">
+<style>
+  :root { --bg:#07090b; --card:#0f1317; --line:#1e252c; --text:#e8ecef; --muted:#93a0ab; --accent:#2fd39b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:64px 24px; }
+  h1 { font-size:clamp(2rem,5vw,3.2rem); line-height:1.1; margin:0 0 16px; letter-spacing:-0.02em; }
+  h2 { font-size:1.3rem; margin:48px 0 16px; }
+  p.lead { font-size:1.2rem; color:var(--muted); max-width:640px; margin:0 0 28px; }
+  .btns a { display:inline-block; padding:10px 18px; border-radius:8px; margin:0 8px 8px 0; text-decoration:none; font-weight:600; }
+  .primary { background:var(--accent); color:#04140e; }
+  .secondary { border:1px solid var(--line); color:var(--text); }
+  img { width:100%; border:1px solid var(--line); border-radius:12px; margin-top:40px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .card h3 { margin:0 0 6px; font-size:1.05rem; }
+  .card p { margin:0; color:var(--muted); }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; overflow-x:auto; font-size:0.9rem; }
+  footer { margin-top:64px; color:var(--muted); font-size:0.9rem; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Catch the numbers that suddenly look wrong.</h1>
+  <p class="lead">Nexus Metric Core is an open, self-hosted toolkit that spots anomalies in business metrics and telemetry, then explains them in plain English on Slack.</p>
+  <div class="btns">
+    <a class="primary" href="https://github.com/ahmedrezaDe/nexus-metric-core">View on GitHub</a>
+    <a class="secondary" href="https://github.com/ahmedrezaDe/nexus-metric-core/tree/main/pulse">Try Pulse</a>
+  </div>
+  <img src="screenshot.png" alt="Nexus Metric Core dashboard with four monitoring domains">
+
+  <h2>What you get</h2>
+  <div class="grid">
+    <div class="card"><h3>Pulse for business metrics</h3><p>CSV of daily revenue, signups or refunds in, a short readable Slack alert out. One dependency, no database.</p></div>
+    <div class="card"><h3>Robust detection</h3><p>Median/MAD z-scores for business data and an Isolation Forest for streaming telemetry.</p></div>
+    <div class="card"><h3>LLM explanations</h3><p>Works with Groq, OpenAI or a local llama.cpp model. Falls back to a clear template if the LLM is down.</p></div>
+    <div class="card"><h3>Self-hosted</h3><p>Your data stays with you. FastAPI, PostgreSQL and a Next.js dashboard, started with Docker Compose.</p></div>
+  </div>
+
+  <h2>Try it in a minute</h2>
+<pre><code>git clone https://github.com/ahmedrezaDe/nexus-metric-core.git
+cd nexus-metric-core
+pip install -r pulse/requirements.txt
+python -m pulse.sample metrics.csv
+python -m pulse metrics.csv</code></pre>
+
+  <footer>MIT licensed · Built by Ahmed Reza</footer>
+</main>
+</body>
+</html>
