@@ -2,6 +2,22 @@
 
 Pulse watches your business metrics (revenue, signups, refunds, anything daily) and posts a plain-English note to Slack when one moves far outside its normal range. Self-hosted, one dependency, no database required.
 
+## Demo
+
+Real output on the bundled sample data (60 days, with a refund spike on the last day):
+
+```console
+$ python -m pulse.sample metrics.csv
+$ python -m pulse metrics.csv
+[pulse] (dry run, no SLACK_WEBHOOK_URL) :chart_with_upwards_trend: *refunds* up 308.9% on 2026-03-01
+refunds was 36 on 2026-03-01, 308.9% above its usual 9. That is well outside its normal day-to-day range.
+```
+
+With a webhook set, the same text lands in your Slack channel as:
+
+> :chart_with_upwards_trend: **refunds** up 308.9% on 2026-03-01
+> refunds was 36 on 2026-03-01, 308.9% above its usual 9. That is well outside its normal day-to-day range.
+
 ## Quickstart
 
 ```bash
@@ -10,7 +26,7 @@ python -m pulse.sample metrics.csv      # 60 days of demo data with a refund spi
 python -m pulse metrics.csv             # prints the alert (dry run)
 ```
 
-Send it to Slack by creating an [incoming webhook](https://api.slack.com/messaging/webhooks):
+Send it to Slack with an incoming webhook ([2-minute setup guide](SLACK_SETUP.md)):
 
 ```bash
 export SLACK_WEBHOOK_URL=https://hooks.slack.com/services/...
@@ -18,6 +34,18 @@ python -m pulse metrics.csv
 ```
 
 Run it daily with cron, e.g. `0 9 * * * cd /opt/pulse && python -m pulse metrics.csv`.
+
+## Run with Docker
+
+One build, then one command per run. Your CSV folder is mounted at `/data`:
+
+```bash
+docker build -f pulse/Dockerfile -t pulse .                               # from the repo root
+docker run --rm -v "$PWD:/data" pulse metrics.csv                         # dry run
+docker run --rm -v "$PWD:/data" -e SLACK_WEBHOOK_URL pulse metrics.csv    # post to Slack
+```
+
+No CSV yet? Make the sample one: `docker run --rm -v "$PWD:/data" --entrypoint python pulse -m pulse.sample metrics.csv`. The LLM variables below pass through the same way with `-e`.
 
 ## Your data
 
